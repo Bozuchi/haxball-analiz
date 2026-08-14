@@ -138,6 +138,7 @@ beautiful-pasteur/
 6. **Maç Geçişinde xG Şut Haritası Boşluğu Hatası:** `PitchRenderer.setData()` fonksiyonunda oyuncu filtresinin (`selectedPlayer = 'ALL'`) ve hover durumunun sıfırlanması, `drawShotMap()` içinde `shot.x`/`shot.from.x` koordinat güvenceleri, `worldToCanvas` finite number kontrolleri ve `resize()` içinde transform matrisi sıfırlaması (`setTransform`) eklenerek giderildi.
 7. **Özel Koyu Tema Kaydırma Çubuğu (Custom Dark Scrollbar):** İşletim sisteminin kalın beyaz yatay scrollbar'ı yerine, karanlık cam temasıyla uyumlu neon mavi vurgulu (`rgba(56, 189, 248, ...)`) 5px ince custom scrollbar ve fare tekerleğiyle yatay kaydırma (mouse wheel horizontal scroll) desteği eklendi.
 8. **Dinamik ve Açıklayıcı Taktiksel Saha Göstergesi (Dynamic Pitch Legend):** Statik ve karmaşık metinler yerine, seçili moda (`🎯 xG Şut Haritası`, `⚡ Pas Ağı & İlerleme`, `🔥 Isı Haritası`) göre dinamik olarak güncellenen, renkli rozetler, xG halka büyüklükleri ve yönlendirici ipuçları içeren açıklayıcı kılavuz alanı geliştirildi.
+9. **Logo Taşma ve Önbellek (Cache) Hatası:** `src/icon.png` görselinin yüksek çözünürlüğü ve tarayıcı CSS önbelleği nedeniyle devasa boyutta görünmesi; `index.html` üzerinde doğrudan `width="44" height="44"` inline boyut kısıtlamaları, `css/main.css` içinde `!important` ve `max-width: 44px` kuralları ile CSS linklerine `?v=1.2` cache-busting parametresi eklenerek kalıcı olarak çözüldü.
 
 ---
 
