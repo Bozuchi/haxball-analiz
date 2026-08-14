@@ -19,6 +19,8 @@ Bu dosya, projenin mimarisini, dosya yapısını, uygulanan matematiksel formül
 ```text
 beautiful-pasteur/
 ├── index.html                     # Ana arayüz (Header, dropzone, özet kartları, 2D saha, 12 sütunlu tablo, modal)
+├── src/
+│   └── icon.png                   # Uygulama logosu ve favicon görseli
 ├── css/
 │   ├── main.css                   # Global renk tokenları, tipografi, reset, dark theme
 │   ├── components.css             # Kartlar, rozetler, butonlar, modal, istatistik çubukları
