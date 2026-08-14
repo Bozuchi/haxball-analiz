@@ -139,6 +139,7 @@ beautiful-pasteur/
 7. **Özel Koyu Tema Kaydırma Çubuğu (Custom Dark Scrollbar):** İşletim sisteminin kalın beyaz yatay scrollbar'ı yerine, karanlık cam temasıyla uyumlu neon mavi vurgulu (`rgba(56, 189, 248, ...)`) 5px ince custom scrollbar ve fare tekerleğiyle yatay kaydırma (mouse wheel horizontal scroll) desteği eklendi.
 8. **Dinamik ve Açıklayıcı Taktiksel Saha Göstergesi (Dynamic Pitch Legend):** Statik ve karmaşık metinler yerine, seçili moda (`🎯 xG Şut Haritası`, `⚡ Pas Ağı & İlerleme`, `🔥 Isı Haritası`) göre dinamik olarak güncellenen, renkli rozetler, xG halka büyüklükleri ve yönlendirici ipuçları içeren açıklayıcı kılavuz alanı geliştirildi.
 9. **Logo Taşma ve Önbellek (Cache) Hatası:** `src/icon.png` görselinin yüksek çözünürlüğü ve tarayıcı CSS önbelleği nedeniyle devasa boyutta görünmesi; `index.html` üzerinde doğrudan `width="44" height="44"` inline boyut kısıtlamaları, `css/main.css` içinde `!important` ve `max-width: 44px` kuralları ile CSS linklerine `?v=1.2` cache-busting parametresi eklenerek kalıcı olarak çözüldü.
+10. **Statik Yükleme Alanı ve Sadeleştirme:** Sağ üstteki gereksiz `.hbr2 dosyası seç` butonu kaldırıldı, dropzone altındaki uzun parantez metni sadeleştirildi; üstteki dosya yükleme alanı (dropzone) maç yüklendikten sonra da kaybolmayacak şekilde sabit (statik) bırakıldı ve analiz süreci sağ alttaki modern durum bildirimleriyle (`⏳ Replay analiz ediliyor...` -> `✅ X maç analiz edildi!`) sağlandı.
 
 ---
 

@@ -32,6 +32,7 @@ class App {
     bindEvents() {
         const fileInput = document.getElementById('fileInput');
         const dropzone = document.getElementById('dropzone');
+        const btnSelectFile = document.getElementById('btnSelectFile');
         const btnCopyActiveMatch = document.getElementById('btnCopyActiveMatchJson');
         const btnCopyAllMatches = document.getElementById('btnCopyAllMatchesJson');
         const playerFilterSelect = document.getElementById('playerFilterSelect');
@@ -43,6 +44,17 @@ class App {
             if (e.target.files && e.target.files.length > 0) {
                 this.handleFile(e.target.files[0]);
             }
+        });
+
+        // Dropzone Select Button
+        btnSelectFile?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput?.click();
+        });
+
+        // Dropzone Area Click
+        dropzone?.addEventListener('click', () => {
+            fileInput?.click();
         });
 
         // Dropzone Drag & Drop
@@ -113,17 +125,22 @@ class App {
     async handleFile(file) {
         const lowerName = file.name.toLowerCase();
         if (!lowerName.endsWith('.hbr2') && !lowerName.endsWith('.hb2') && !lowerName.endsWith('.hbr')) {
-            alert('Lütfen geçerli bir .hbr2 / .hb2 Haxball replay dosyası seçin!');
+            this.showToast('⚠️ Lütfen geçerli bir .hbr2 / .hb2 Haxball replay dosyası seçin!');
             return;
         }
 
+        // Show bottom-right loading toast immediately
+        this.showToast('⏳ Replay analiz ediliyor, lütfen bekleyin...');
+
+        // Allow browser to render toast immediately
+        await new Promise(r => setTimeout(r, 60));
+
         try {
-            this.showToast('⏳ Replay simüle ediliyor ve tüm maçlar çıkarılıyor...');
             const arrayBuffer = await file.arrayBuffer();
             const rawGames = await HaxReader.parse(arrayBuffer);
 
             if (!rawGames || rawGames.length === 0) {
-                throw new Error('Dosyadan oynanmış maç verisi çıkarılamadı.');
+                throw new Error('Dosyadan oynanmış geçerli bir maç verisi çıkarılamadı.');
             }
 
             // Process all matches in recording
@@ -138,6 +155,7 @@ class App {
             this.showToast(`✅ ${this.allMatches.length} adet maç başarıyla analiz edildi!`);
         } catch (err) {
             console.error('File parse error:', err);
+            this.showToast(`❌ Hata: ${err.message}`);
             alert('Replay okunurken hata oluştu: ' + err.message);
         }
     }

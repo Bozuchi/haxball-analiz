@@ -39,19 +39,16 @@
             </div>
 
             <div class="header-actions">
-                <label for="fileInput" class="btn btn-primary">
-                    <span>📁</span> .hbr2 Dosyası Seç
-                </label>
                 <input type="file" id="fileInput" accept=".hbr2,.hb2" style="display: none;">
             </div>
         </header>
 
-        <!-- Dropzone Area (Initial Screen) -->
+        <!-- Dropzone Area -->
         <div id="dropzone" class="dropzone">
             <div class="dropzone-icon">📥</div>
             <h2 class="dropzone-title">.hbr2 Replay Dosyasını Buraya Sürükleyip Bırakın</h2>
-            <p class="dropzone-desc">veya bilgisayarınızdan seçmek için tıklayın (Tüm veriler %100 yerel olarak tarayıcınızda işlenir, hiçbir sunucuya yüklenmez)</p>
-            <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()" style="margin-top: 8px;">
+            <p class="dropzone-desc">veya bilgisayarınızdan seçmek için tıklayın</p>
+            <button class="btn btn-primary" id="btnSelectFile" style="margin-top: 8px;">
                 Dosya Seç (.hbr2)
             </button>
         </div>
