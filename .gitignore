@@ -1,0 +1,12 @@
+# Geliştirme & Test Scriptleri
+scratch/
+
+# Test Replay Dosyaları
+*.hbr2
+*.hb2
+
+# Sistem & IDE Dosyaları
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Haxball Analyzer - Amori Haxball Maç Analiz Motoru</title>
+    <meta name="description" content="Haxball .hbr2 replay dosyalarını saniyeler içinde analiz edin. xG, xA, pas ağları, ısı haritası ve yapay zeka antrenör raporları.">
+    
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/pitch.css">
+
+    <!-- Parser Core Engine Dependencies -->
+    <script src="js/parser/pako.min.js"></script>
+    <script src="js/parser/hax-sim-core.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Top Navbar -->
+        <header class="header">
+            <div class="logo-group">
+                <div class="logo-badge">⚽</div>
+                <div>
+                    <h1 class="brand-title">Haxball <span>Analyzer</span></h1>
+                    <p class="brand-subtitle">Amori Haxball Maç Analiz Motoru</p>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <label for="fileInput" class="btn btn-primary">
+                    <span>📁</span> .hbr2 Dosyası Seç
+                </label>
+                <input type="file" id="fileInput" accept=".hbr2,.hb2" style="display: none;">
+            </div>
+        </header>
+
+        <!-- Dropzone Area (Initial Screen) -->
+        <div id="dropzone" class="dropzone">
+            <div class="dropzone-icon">📥</div>
+            <h2 class="dropzone-title">.hbr2 Replay Dosyasını Buraya Sürükleyip Bırakın</h2>
+            <p class="dropzone-desc">veya bilgisayarınızdan seçmek için tıklayın (Tüm veriler %100 yerel olarak tarayıcınızda işlenir, hiçbir sunucuya yüklenmez)</p>
+            <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()" style="margin-top: 8px;">
+                Dosya Seç (.hbr2)
+            </button>
+        </div>
+
+        <!-- Main Dashboard View (Visible when match is loaded) -->
+        <main id="dashboardView" style="display: none;">
+            <!-- Multi-Match Switcher Tabs -->
+            <div id="matchSwitcherContainer" class="match-switcher-bar" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-weight: 700; font-size: 13px; color: var(--accent-cyan);">🎮 Replay İçindeki Maçlar:</span>
+                        <span id="matchCountBadge" style="font-size: 11px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; padding: 2px 8px; border-radius: 4px; font-weight: 600;">0 Maç</span>
+                    </div>
+                    <span style="font-size: 11px; color: var(--text-muted);">↔️ Yatay kaydırarak veya fare tekerleğiyle gezinebilirsiniz</span>
+                </div>
+                <div id="matchTabsList" class="match-tabs-scroll">
+                    <!-- Match tab buttons injected dynamically -->
+                </div>
+            </div>
+
+            <!-- Scoreboard Bar -->
+            <div class="scoreboard-card">
+                <div class="team-score-block">
+                    <div class="team-badge-circle badge-red">R</div>
+                    <span class="team-name-lg" id="teamNameRed">Kırmızı Takım</span>
+                </div>
+
+                <div class="score-display">
+                    <span class="score-num score-red" id="scoreRed">0</span>
+                    <span class="score-divider">-</span>
+                    <span class="score-num score-blue" id="scoreBlue">0</span>
+                </div>
+
+                <div class="team-score-block">
+                    <span class="team-name-lg" id="teamNameBlue">Mavi Takım</span>
+                    <div class="team-badge-circle badge-blue">B</div>
+                </div>
+
+                <div class="match-meta-pill">
+                    <span class="stadium-tag" id="stadiumTag">Classic (3v3)</span>
+                    <span class="duration-tag" id="durationTag">⏱️ 03:00</span>
+                </div>
+
+                <!-- JSON Export Action Buttons -->
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                    <button id="btnCopyActiveMatchJson" class="btn btn-ai" title="Yalnızca seçili maçın istatistiklerini JSON formatında panoya kopyalar">
+                        <span>📋</span> Bu Maçı JSON Olarak Kopyala
+                    </button>
+                    <button id="btnCopyAllMatchesJson" class="btn btn-ai" style="background: linear-gradient(135deg, #059669 0%, #0d9488 100%); border-color: #10b981;" title="Replay içerisindeki tüm maçların istatistiklerini toplu JSON formatında panoya kopyalar">
+                        <span>🌐</span> Tüm Replay'i JSON Olarak Kopyala (<span id="allMatchesCountLabel">0 Maç</span>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pitch & Team Stats Grid -->
+            <div class="app-grid">
+                <!-- Left: 2D Tactical Pitch Canvas -->
+                <div class="card pitch-container">
+                    <div class="pitch-toolbar">
+                        <div class="pitch-modes">
+                            <button class="mode-btn active" data-mode="shots">🎯 xG Şut Haritası</button>
+                            <button class="mode-btn" data-mode="passes">⚡ Pas Ağı & İlerleme</button>
+                            <button class="mode-btn" data-mode="heatmap">🔥 Isı Haritası</button>
+                        </div>
+                        <select id="playerFilterSelect" class="player-filter-select">
+                            <option value="ALL">Tüm Oyuncular</option>
+                        </select>
+                    </div>
+
+                    <div class="canvas-wrapper">
+                        <canvas id="pitchCanvas"></canvas>
+                    </div>
+
+                    <div class="pitch-legend" id="pitchLegend">
+                        <div class="legend-group">
+                            <div class="legend-badge">
+                                <span class="legend-icon-goal">⚽</span>
+                                <span class="legend-title">Gol:</span>
+                                <span class="legend-desc">Golle sonuçlanan vuruş</span>
+                            </div>
+                            <div class="legend-badge">
+                                <span class="legend-ring-ontarget"></span>
+                                <span class="legend-title">İsabetli Şut:</span>
+                                <span class="legend-desc">Kaleyi bulan / kurtarılan</span>
+                            </div>
+                            <div class="legend-badge">
+                                <span class="legend-ring-offtarget"></span>
+                                <span class="legend-title">İsabetsiz:</span>
+                                <span class="legend-desc">Dışarı çıkan deneme</span>
+                            </div>
+                            <div class="legend-badge">
+                                <span class="legend-size-indicator">
+                                    <span class="size-dot sm"></span>
+                                    <span class="size-dot md"></span>
+                                    <span class="size-dot lg"></span>
+                                </span>
+                                <span class="legend-title">Halka Büyüklüğü:</span>
+                                <span class="legend-desc">xG Tehlike Derecesi (0.01 - 0.99)</span>
+                            </div>
+                        </div>
+                        <div class="legend-hint">
+                            <span>💡 Detaylı xG, açı ve mesafe analizi için şutların üzerine gelin.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Team Comparison Stats -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📊 Takım İstatistik Karşılaştırması</h3>
+                        <span style="font-size: 11px; color: var(--text-muted);">Red vs Blue</span>
+                    </div>
+
+                    <div class="stat-bars-container" id="teamStatBars">
+                        <!-- Stat Rows injected dynamically by app.js -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Player Match Performance Leaderboard -->
+            <div class="card" style="margin-bottom: 24px;">
+                <div class="card-header">
+                    <h3 class="card-title">⭐ Oyuncu Bireysel Performans Karnesi</h3>
+                    <span style="font-size: 11px; color: var(--text-muted);">Oyuncu radar grafiği ve detaylı analiz için satıra tıklayın</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table" id="playerTable">
+                        <thead>
+                            <tr>
+                                <th>Oyuncu</th>
+                                <th>Reyting</th>
+                                <th>Gol</th>
+                                <th>Asist</th>
+                                <th>Şut (İsb)</th>
+                                <th>xG</th>
+                                <th>xA</th>
+                                <th>Pas (İsb %)</th>
+                                <th>İleri Pas</th>
+                                <th>Düello (% Kaz.)</th>
+                                <th>Top Kapma</th>
+                                <th>Kurtarış</th>
+                            </tr>
+                        </thead>
+                        <tbody id="playerTableBody">
+                            <!-- Players dynamically inserted -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Key Timeline Events -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">⏱️ Maçın Kırılma Anları (Zaman Çizelgesi)</h3>
+                    <span style="font-size: 11px; color: var(--text-muted);">Goller ve Kritik Pozisyonlar</span>
+                </div>
+                <div class="timeline-stream" id="timelineStream">
+                    <!-- Timeline items injected dynamically -->
+                </div>
+            </div>
+        </main>
+
+        <!-- Player Detail Modal with Radar Chart & Full Stats -->
+        <div id="playerModal" class="modal-overlay">
+            <div class="modal-card" style="max-width: 820px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span id="modalTeamBadge" style="width: 12px; height: 12px; border-radius: 50%; display: inline-block;"></span>
+                            <h2 id="modalPlayerName" style="font-family: var(--font-heading); font-size: 22px; color: #fff;">Oyuncu Adı</h2>
+                            <span id="modalPlayerRating" class="rating-badge rating-excellent">8.5</span>
+                            <span id="modalMotmBadge" class="motm-badge" style="display: none;">👑 MOTM</span>
+                        </div>
+                    </div>
+                    <button id="modalCloseBtn" class="btn btn-outline" style="padding: 4px 10px; font-size: 14px;">✕</button>
+                </div>
+
+                <div class="modal-grid" style="display: grid; grid-template-columns: 1.05fr 1.35fr; gap: 28px; align-items: start;">
+                    <!-- Left: Radar Chart & Trait Tags -->
+                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                        <div style="width: 100%; height: 260px; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.25); border-radius: 12px; padding: 8px; border: 1px solid rgba(255, 255, 255, 0.05);">
+                            <canvas id="radarCanvas" style="width: 100%; height: 100%;"></canvas>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 12px;">
+                            <div>
+                                <h4 style="font-size: 11px; text-transform: uppercase; color: var(--accent-emerald); margin-bottom: 6px; font-weight: 700;">💪 Güçlü Yönleri:</h4>
+                                <div id="modalStrengths" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+                            </div>
+                            <div>
+                                <h4 style="font-size: 11px; text-transform: uppercase; color: var(--accent-amber); margin-bottom: 6px; font-weight: 700;">🎯 Geliştirmesi Gerekenler:</h4>
+                                <div id="modalGrowth" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Detailed Metric Cards (Saves, Goals Prevented, Tackles, etc.) -->
+                    <div>
+                        <h4 style="font-size: 12px; text-transform: uppercase; color: var(--accent-cyan); margin-bottom: 12px; font-weight: 700; letter-spacing: 0.5px;">📋 Detaylı Maç Performans İstatistikleri</h4>
+                        <div id="modalStatsGrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <!-- Injected dynamically by app.js -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Copy Toast Notification -->
+        <div id="toast" class="toast">
+            <span>✅</span>
+            <span id="toastMessage">İstatistikler JSON Formatında Panoya Kopyalandı!</span>
+        </div>
+    </div>
+
+    <!-- Hidden mount container for background simulator -->
+    <div id="root" style="display: none;"></div>
+
+    <!-- Application Scripts (ES Modules) -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
